@@ -14,10 +14,14 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-test = ["pytest>=8.0"]
+test = ["httpx2", "pytest>=8.0"]
+dashboard = ["plotext>=5.2", "rich>=13.7"]
+api = ["fastapi>=0.110", "pandas>=2.2", "pyarrow>=15", "uvicorn>=0.29"]
 
 [project.scripts]
 macro-wallet = "macro_wallet.cli:main"
+macro-wallet-dashboard = "macro_wallet.reporting.tui:main"
+macro-wallet-api = "macro_wallet.api:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

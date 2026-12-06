@@ -6,7 +6,8 @@ from datetime import date
 import pytest
 import numpy as np
 
-from macro_wallet.core.types import AssetClass, SimulationConfig
+from macro_wallet.core.models import Asset, Portfolio, Transaction
+from macro_wallet.core.types import AssetClass, Frequency, SimulationConfig
 from macro_wallet.engine.compounding import (
     CompoundingFrequency,
     InflationCurve,
@@ -148,6 +149,43 @@ class TestMonteCarloEngine:
         assert metrics.median_final_value > 0.0
         assert metrics.percentile_10 <= metrics.median_final_value <= metrics.percentile_90
         assert 0.0 <= metrics.probability_of_depletion <= 1.0
+
+    @pytest.mark.parametrize("monthly_flow, expected_ending_balance", [(100.0, 1300.0), (-100.0, 700.0)])
+    def test_monte_carlo_applies_monthly_cash_flows(
+        self, monthly_flow, expected_ending_balance
+    ):
+        portfolio = Portfolio(name="Cash Flow Test")
+        portfolio.add_asset(
+            Asset(
+                name="Zero-return asset",
+                asset_class=AssetClass.GLOBAL_EQUITY,
+                balance=1000.0,
+                expected_annual_return=0.0,
+                annual_volatility=0.0,
+            )
+        )
+        portfolio.add_transaction(
+            Transaction(
+                name="Monthly cash flow",
+                amount=monthly_flow,
+                frequency=Frequency.MONTHLY,
+                start_date=date(2026, 1, 1),
+            )
+        )
+        config = SimulationConfig(
+            start_date=date(2026, 1, 1),
+            horizon_months=3,
+            num_paths=5,
+            base_currency=portfolio.base_currency,
+            inflation_annual_rate=0.0,
+            seed=1,
+        )
+
+        trajectories = MonteCarloEngine(portfolio, config).run_simulation()[
+            "trajectories"
+        ]
+
+        assert np.all(trajectories[:, -1] == expected_ending_balance)
 
 
 class TestRebalanceEngine:

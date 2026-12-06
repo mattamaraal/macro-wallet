@@ -7,10 +7,11 @@ computing log-normal return distribution paths and confidence interval bounds.
 
 from typing import Dict, List, Optional, Tuple
 import numpy as np
+from dateutil.relativedelta import relativedelta
 
 from macro_wallet.core.exceptions import SimulationError
 from macro_wallet.core.models import Portfolio
-from macro_wallet.core.types import SimulationConfig, SimulationMetrics
+from macro_wallet.core.types import AssetClass, SimulationConfig, SimulationMetrics
 from macro_wallet.core.validators import FinancialValidator
 
 
@@ -29,11 +30,13 @@ class MonteCarloEngine:
             inflation_rate=self.config.inflation_annual_rate,
         )
 
-    def _generate_uncorrelated_shocks(self, num_assets: int) -> np.ndarray:
+    def _generate_uncorrelated_shocks(
+        self,
+        num_assets: int,
+        rng: np.random.Generator,
+    ) -> np.ndarray:
         """Generates standard normal stochastic shocks Z ~ N(0, 1) matrix of shape (num_paths, num_assets)."""
-        if self.config.seed is not None:
-            np.random.seed(self.config.seed)
-        return np.random.standard_normal((self.config.num_paths, num_assets))
+        return rng.standard_normal((self.config.num_paths, num_assets))
 
     def run_simulation(self) -> Dict[str, np.ndarray]:
         """
@@ -73,10 +76,28 @@ class MonteCarloEngine:
 
         # Current balance state matrix per asset for each path
         current_asset_matrix = np.tile(initial_balances, (num_paths, 1))
+        cash_asset_indices = [
+            index
+            for index, asset in enumerate(assets)
+            if asset.asset_class == AssetClass.CASH
+        ]
+        uninvested_cash = np.zeros(num_paths)
+        rng = np.random.default_rng(self.config.seed)
+        current_date = self.config.start_date
 
         for t in range(1, months + 1):
+            net_cash_flow = sum(
+                transaction.amount
+                for transaction in self.portfolio.transactions
+                if transaction.applies_on_month(current_date)
+            )
+            if cash_asset_indices:
+                current_asset_matrix[:, cash_asset_indices[0]] += net_cash_flow
+            else:
+                uninvested_cash += net_cash_flow
+
             # Stochastic normal random matrix Z ~ N(0, 1)
-            z = self._generate_uncorrelated_shocks(num_assets)
+            z = self._generate_uncorrelated_shocks(num_assets, rng)
 
             # Multiplicative log-normal return factors
             return_factors = np.exp(drifts + vol_dt * z)
@@ -85,7 +106,10 @@ class MonteCarloEngine:
             current_asset_matrix *= return_factors
 
             # Sum asset values across paths to get total portfolio value at month t
-            portfolio_paths[:, t] = np.sum(current_asset_matrix, axis=1)
+            portfolio_paths[:, t] = (
+                np.sum(current_asset_matrix, axis=1) + uninvested_cash
+            )
+            current_date += relativedelta(months=1)
 
         # Calculate percentile bands across trajectories
         p10 = np.percentile(portfolio_paths, 10, axis=0)

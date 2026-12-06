@@ -23,23 +23,161 @@ Unlike basic spreadsheet calculators, `macro-wallet` combines **deterministic mo
 - **Monte Carlo Stochastic Engine:** Vectorized Geometric Brownian Motion (GBM) path generation supporting log-normal asset returns, stochastic shocks, and percentile band derivation ($P_{10}, P_{25}, P_{50}, P_{75}, P_{90}$).
 - **Interest & Purchasing Power Engine:** Real vs. nominal interest calculations using the Fisher Effect equation, continuous compounding, and multi-tier inflation index curves.
 - **Automated Rebalancing Engine:** Target allocation drift monitoring, threshold-driven execution triggers, and trade order generation.
+- **Goal Funding Planner:** Inflation-adjusted savings targets, required monthly contributions, and priority-aware budget allocation.
 - **SQLite Persistence & Repository Layer:** Versioned schema migration management and complete transactional CRUD repositories for portfolios, asset holdings, cash flow schedules, and simulation run records.
 - **Comprehensive Test Suite:** Includes 900+ lines of unit and integration tests with synthetic dataset generators (`tests/factories.py`).
 
 ---
 
-## Feature Roadmap (Upcoming)
+## Completed Feature Roadmap
 
-- [ ] **1. Multi-Jurisdiction Progressive Tax Engine (`macro_wallet.engine.tax`)**  
+- [x] **1. Multi-Jurisdiction Progressive Tax Engine (`macro_wallet.engine.tax`)**  
   Progressive tax brackets, capital gains harvesting rules, tax-deferred withdrawal penalties, and tax-exempt municipal asset modeling.
-- [ ] **2. Scenario Comparison & Decision Diff Engine (`macro_wallet.engine.scenario_diff`)**  
+- [x] **2. Scenario Comparison & Decision Diff Engine (`macro_wallet.engine.scenario_diff`)**  
   Side-by-side trajectory comparisons (e.g., *Buying Property* vs. *Renting & Stock Investing*) with delta metrics and break-even timelines.
-- [ ] **3. Terminal UI & ASCII Plotting Dashboard (`macro_wallet.reporting.tui`)**  
+- [x] **3. Terminal UI & ASCII Plotting Dashboard (`macro_wallet.reporting.tui`)**  
   Terminal-native visual dashboards powered by `plotext` and `rich` for percentile charts and allocation pie breakdown.
-- [ ] **4. REST API & Export Gateway (`macro_wallet.api`)**  
+- [x] **4. REST API & Export Gateway (`macro_wallet.api`)**  
   FastAPI service interface to export simulation traces to Pandas DataFrames, JSON, CSV, and Parquet formats.
-- [ ] **5. Historical Backtesting & Jump-Diffusion Engine (`macro_wallet.engine.historical`)**  
-  Merton Jump-Diffusion modeling for black-swan market crash events and historical bootstrapping.
+- [x] **5. Synthetic Sequence Backtesting & Jump-Diffusion Engine (`macro_wallet.engine.historical`)**  
+  Merton Jump-Diffusion modeling for black-swan scenarios and bootstrap testing over generated return sequences.
+
+## Financial Data Policy
+
+This project is simulation-only: it must not download, connect to, or bundle real
+market or economic datasets. Financial time series used by the application,
+examples, and tests must be synthetic or generated from hypothetical assumptions.
+Generated outputs must be identified as simulated and must not be presented as
+observed market history.
+
+## Next Roadmap (Proposed — High Complexity)
+
+These are planned features, not currently implemented. Every feature below uses
+synthetic or generated inputs only; no external financial data providers or real
+market-data imports are in scope.
+
+- [ ] **1. Synthetic Financial Dataset Generator & Provenance**  
+  Generate reproducible, seeded multi-asset price/return histories and
+  hypothetical inflation and interest-rate series from configurable statistical
+  assumptions. Support correlation, missing observations, calendar alignment,
+  and synthetic event adjustments; record generator version, parameters, and
+  seed so every dataset can be regenerated and clearly labeled as synthetic.
+
+- [ ] **2. Constrained Portfolio Optimization & Tax-Aware Trade Planning**  
+  Add optimizers for minimum variance, target risk/return, and risk-parity
+  portfolios using generated return estimates and covariance data. Support
+  long-only and allocation bounds, liquidity reserves, turnover and transaction
+  cost limits, and tax-lot-aware trade selection. Return feasible allocations,
+  proposed trades, constraint diagnostics, and risk/return trade-offs rather than
+  silently accepting infeasible inputs.
+
+- [ ] **3. Regime-Switching, Correlated Macro Scenario Engine**  
+  Generate changing hypothetical regimes (such as expansion, inflation shock,
+  and recession) using configurable transition probabilities and correlated
+  asset, inflation, and interest-rate paths. Report generator diagnostics and
+  scenario sensitivity, and integrate generated paths with existing portfolio
+  simulation and synthetic-sequence backtesting interfaces.
+
+- [ ] **4. Retirement Decumulation & Adaptive Withdrawal Strategies**  
+  Simulate the transition from saving to retirement withdrawals across multiple
+  account types, with configurable income sources, spending needs, inflation,
+  taxes, and withdrawal ordering. Compare fixed, guardrail, and dynamically
+  adjusted withdrawal policies across generated Monte Carlo and synthetic
+  return-sequence paths, reporting depletion probability, sustainable spending
+  ranges, and bequest outcomes.
+
+- [ ] **5. Household Balance Sheet, Debt & Liability Planning**  
+  Extend planning beyond investment accounts to time-based household income,
+  expenses, debts, and major liabilities using configurable hypothetical
+  assumptions and generated cash-flow scenarios. Model loan amortization,
+  variable-rate debt, payoff strategies, liquidity reserves, and competing
+  obligations; combine those cash flows with goals and portfolio simulations to
+  evaluate net worth, solvency, and stress-case funding gaps over time.
+
+---
+
+### Configurable tax calculations
+
+`macro_wallet.engine.tax` accepts caller-supplied progressive brackets instead of
+embedding rates that can become outdated. It models ordinary income, short- and
+long-term gains, configured capital-loss offsets/carryforwards, tax-exempt interest,
+tax-lot loss-harvest plans, and incremental tax plus early-withdrawal penalties.
+It also compares tax-exempt municipal yields with the after-tax yield of taxable
+interest. The caller must provide jurisdiction-specific schedules and tax treatment
+assumptions; results are estimates, not tax or legal advice.
+
+---
+
+### Comparing scenarios
+
+`macro_wallet.engine.scenario_diff` compares deterministic portfolio projections
+with aligned dates and horizons. It reports per-period balance and percentage
+deltas, ranks outcomes by ending balance, and identifies the first step at which
+an alternative reaches or exceeds the baseline. Each projection runs on a copy of
+its input portfolio, so comparisons do not mutate the supplied scenarios.
+
+---
+
+### Terminal dashboard
+
+Install the optional dashboard dependencies and launch the interactive terminal
+report with:
+
+```bash
+python -m pip install -e ".[dashboard]"
+macro-wallet-dashboard --months 240 --simulations 1000 --starting-funds 100000
+```
+
+The dashboard displays Monte Carlo percentile metrics, depletion and drawdown
+estimates, starting asset-class weights, and a text-rendered percentile chart.
+
+---
+
+### REST API and exports
+
+Install the optional API dependencies and start the local server:
+
+```bash
+python -m pip install -e ".[api]"
+macro-wallet-api --host 127.0.0.1 --port 8000
+```
+
+Interactive API documentation is available at `http://127.0.0.1:8000/docs`.
+The `/simulations/monte-carlo` endpoint returns summary metrics and percentile
+paths. The Monte Carlo and deterministic `/export` endpoints accept
+`?format=json`, `?format=csv`, or `?format=parquet`.
+Simulation request bodies can include a `portfolio` object with asset and
+transaction arrays; omit it to use the sample portfolio and `starting_funds`.
+
+---
+
+### Synthetic return-sequence models
+
+`macro_wallet.engine.historical` converts aligned price series to returns, replays
+chronological sequences, evaluates rolling windows, and bootstraps return vectors
+across assets while preserving cross-asset relationships in the supplied synthetic
+series. It also provides a Merton jump-diffusion simulator with configurable
+annual jump intensity, mean log jump, and jump volatility. Price histories and
+jump assumptions must be generated from hypothetical inputs by the caller; real
+market data must not be used. The package does not bundle or retrieve market data
+or forecasts.
+
+---
+
+### Return and risk analytics
+
+`macro_wallet.engine.analytics` calculates geometric annualized returns,
+annualized volatility, Sharpe and Sortino ratios, maximum drawdown, historical
+value at risk and conditional value at risk, and rolling volatility. Inputs are
+periodic simple returns, with monthly periods assumed unless specified otherwise.
+
+---
+
+### Savings goals
+
+`macro_wallet.engine.goals` estimates the monthly contribution needed to reach a
+future target, optionally adjusts today's target for inflation, projects a capped
+monthly budget, and allocates shared savings budgets by goal priority.
 
 ---
 
