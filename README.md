@@ -56,14 +56,28 @@ These are planned features, not currently implemented. Every feature below uses
 synthetic or generated inputs only; no external financial data providers or real
 market-data imports are in scope.
 
-- [ ] **1. Synthetic Financial Dataset Generator & Provenance**  
+Shared simulation interfaces are defined in `macro_wallet.core.contracts`;
+synthetic contract fixtures are in `tests/contract_fixtures.py`.
+
+- [ ] **1. Decision-Traceable Branching Simulation & What-If Explorer**
+  Represent a plan as a reproducible tree of state snapshots and decision nodes.
+  At configurable decision points, branch into alternatives such as changing
+  contributions, spending, retirement timing, or rebalancing policy, and carry
+  each choice forward across generated synthetic scenarios. Keep a trace of the
+  assumptions, choice, resulting state changes, and downstream outcomes for
+  every branch. Provide a navigable tree/timeline and side-by-side branch
+  comparisons for measures such as ending balance, goal funding, and depletion
+  risk. Support explicit branch limits and pruning diagnostics to control
+  combinatorial growth; all paths and outcomes remain simulated.
+
+- [ ] **2. Synthetic Financial Dataset Generator & Provenance**
   Generate reproducible, seeded multi-asset price/return histories and
   hypothetical inflation and interest-rate series from configurable statistical
   assumptions. Support correlation, missing observations, calendar alignment,
   and synthetic event adjustments; record generator version, parameters, and
   seed so every dataset can be regenerated and clearly labeled as synthetic.
 
-- [ ] **2. Constrained Portfolio Optimization & Tax-Aware Trade Planning**  
+- [ ] **3. Constrained Portfolio Optimization & Tax-Aware Trade Planning**
   Add optimizers for minimum variance, target risk/return, and risk-parity
   portfolios using generated return estimates and covariance data. Support
   long-only and allocation bounds, liquidity reserves, turnover and transaction
@@ -71,14 +85,14 @@ market-data imports are in scope.
   proposed trades, constraint diagnostics, and risk/return trade-offs rather than
   silently accepting infeasible inputs.
 
-- [ ] **3. Regime-Switching, Correlated Macro Scenario Engine**  
+- [ ] **4. Regime-Switching, Correlated Macro Scenario Engine**
   Generate changing hypothetical regimes (such as expansion, inflation shock,
   and recession) using configurable transition probabilities and correlated
   asset, inflation, and interest-rate paths. Report generator diagnostics and
   scenario sensitivity, and integrate generated paths with existing portfolio
   simulation and synthetic-sequence backtesting interfaces.
 
-- [ ] **4. Retirement Decumulation & Adaptive Withdrawal Strategies**  
+- [ ] **5. Retirement Decumulation & Adaptive Withdrawal Strategies**
   Simulate the transition from saving to retirement withdrawals across multiple
   account types, with configurable income sources, spending needs, inflation,
   taxes, and withdrawal ordering. Compare fixed, guardrail, and dynamically
@@ -86,7 +100,7 @@ market-data imports are in scope.
   return-sequence paths, reporting depletion probability, sustainable spending
   ranges, and bequest outcomes.
 
-- [ ] **5. Household Balance Sheet, Debt & Liability Planning**  
+- [ ] **6. Household Balance Sheet, Debt & Liability Planning**
   Extend planning beyond investment accounts to time-based household income,
   expenses, debts, and major liabilities using configurable hypothetical
   assumptions and generated cash-flow scenarios. Model loan amortization,
